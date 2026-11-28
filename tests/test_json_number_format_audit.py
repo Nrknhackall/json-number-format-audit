@@ -1,0 +1,21 @@
+import unittest
+from json_number_format_audit import inspect
+
+class NumberAuditTests(unittest.TestCase):
+    def test_preserves_large_integer(self):
+        result = inspect('{"n":9007199254740993}')
+        self.assertEqual(result["numbers"][0]["raw"], "9007199254740993")
+        self.assertTrue(result["numbers"][0]["beyondExactIntegerRange"])
+    def test_exponent_and_fraction(self):
+        result = inspect('{"x":[1.2300e+4]}')["numbers"][0]
+        self.assertEqual((result["raw"], result["fractionDigits"], result["exponent"]), ("1.2300e+4", 4, 4))
+    def test_nested_paths(self):
+        self.assertEqual(inspect('{"a":[2]}')["numbers"][0]["path"], "$.a[0]")
+    def test_invalid_json(self):
+        result = inspect('{"a": }')
+        self.assertFalse(result["validJson"])
+        self.assertIn("line", result["error"])
+    def test_no_numbers(self):
+        self.assertEqual(inspect('{"s":"x"}')["numberCount"], 0)
+
+if __name__ == "__main__": unittest.main()
