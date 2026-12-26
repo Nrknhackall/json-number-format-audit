@@ -30,9 +30,44 @@ def collect(value: object, path: str = "$") -> list[dict[str, object]]:
         for index, item in enumerate(value): found.extend(collect(item, f"{path}[{index}]"))
     return found
 
+def _constant_position(text: str, token: str) -> int:
+    in_string = False
+    escaped = False
+    for index, char in enumerate(text):
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+            continue
+        if not text.startswith(token, index):
+            continue
+        before = text[index - 1] if index else ""
+        after_index = index + len(token)
+        after = text[after_index] if after_index < len(text) else ""
+        if (not before or before in " \t\r\n[:,") and (
+            not after or after in " \t\r\n,]}"
+        ):
+            return index
+    return 0
+
 def inspect(text: str) -> dict[str, object]:
+    def reject_constant(token: str) -> None:
+        position = _constant_position(text, token)
+        raise json.JSONDecodeError(f"non-standard JSON constant {token}", text, position)
+
     try:
-        value = json.loads(text, parse_int=NumberToken, parse_float=NumberToken)
+        value = json.loads(
+            text,
+            parse_int=NumberToken,
+            parse_float=NumberToken,
+            parse_constant=reject_constant,
+        )
     except json.JSONDecodeError as exc:
         return {"validJson": False, "error": {"message": exc.msg, "line": exc.lineno, "column": exc.colno}}
     numbers = collect(value)

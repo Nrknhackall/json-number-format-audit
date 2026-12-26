@@ -15,6 +15,16 @@ class NumberAuditTests(unittest.TestCase):
         result = inspect('{"a": }')
         self.assertFalse(result["validJson"])
         self.assertIn("line", result["error"])
+    def test_non_standard_json_constants_are_rejected(self):
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            text = f'{{"label":"{constant}","value":{constant}}}'
+            with self.subTest(constant=constant):
+                result = inspect(text)
+                self.assertFalse(result["validJson"])
+                self.assertEqual(result["error"]["column"], text.rindex(constant) + 1)
+    def test_constant_words_inside_strings_are_valid(self):
+        result = inspect('{"label":"NaN Infinity -Infinity"}')
+        self.assertTrue(result["validJson"])
     def test_no_numbers(self):
         self.assertEqual(inspect('{"s":"x"}')["numberCount"], 0)
 
