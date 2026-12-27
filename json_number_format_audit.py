@@ -8,9 +8,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 NUMBER_TOKEN = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?")
+MEMBER_SHORTHAND = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 @dataclass(frozen=True)
 class NumberToken:
     raw: str
+
+def _member_path(path: str, key: str) -> str:
+    if MEMBER_SHORTHAND.fullmatch(key):
+        return f"{path}.{key}"
+    return f"{path}[{json.dumps(key, ensure_ascii=True)}]"
 
 def collect(value: object, path: str = "$") -> list[dict[str, object]]:
     found = []
@@ -25,7 +31,7 @@ def collect(value: object, path: str = "$") -> list[dict[str, object]]:
                       "usesExponent": exponent is not None,
                       "beyondExactIntegerRange": integer_digits > 15 if not decimal else False})
     elif isinstance(value, dict):
-        for key, item in value.items(): found.extend(collect(item, f"{path}.{key}"))
+        for key, item in value.items(): found.extend(collect(item, _member_path(path, key)))
     elif isinstance(value, list):
         for index, item in enumerate(value): found.extend(collect(item, f"{path}[{index}]"))
     return found

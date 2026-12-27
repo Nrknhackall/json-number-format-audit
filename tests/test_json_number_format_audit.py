@@ -11,6 +11,12 @@ class NumberAuditTests(unittest.TestCase):
         self.assertEqual((result["raw"], result["fractionDigits"], result["exponent"]), ("1.2300e+4", 4, 4))
     def test_nested_paths(self):
         self.assertEqual(inspect('{"a":[2]}')["numbers"][0]["path"], "$.a[0]")
+    def test_member_names_with_special_characters_have_unambiguous_paths(self):
+        result = inspect('{"a.b":1,"a":{"b":2},"a[0]":3,"q\\\"k":4}')
+        self.assertEqual(
+            [item["path"] for item in result["numbers"]],
+            ['$["a.b"]', "$.a.b", '$["a[0]"]', '$["q\\\"k"]'],
+        )
     def test_invalid_json(self):
         result = inspect('{"a": }')
         self.assertFalse(result["validJson"])
