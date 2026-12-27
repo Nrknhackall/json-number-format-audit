@@ -6,6 +6,19 @@ class NumberAuditTests(unittest.TestCase):
         result = inspect('{"n":9007199254740993}')
         self.assertEqual(result["numbers"][0]["raw"], "9007199254740993")
         self.assertTrue(result["numbers"][0]["beyondExactIntegerRange"])
+
+    def test_exact_integer_range_boundary(self):
+        cases = (
+            ("9007199254740990", False),
+            ("9007199254740991", False),
+            ("9007199254740992", True),
+            ("1000000000000000", False),
+            ("-9007199254740992", True),
+        )
+        for raw, expected in cases:
+            with self.subTest(raw=raw):
+                result = inspect('{"n":' + raw + '}')
+                self.assertEqual(result["numbers"][0]["beyondExactIntegerRange"], expected)
     def test_exponent_and_fraction(self):
         result = inspect('{"x":[1.2300e+4]}')["numbers"][0]
         self.assertEqual((result["raw"], result["fractionDigits"], result["exponent"]), ("1.2300e+4", 4, "+4"))

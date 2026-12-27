@@ -9,6 +9,7 @@ from pathlib import Path
 
 NUMBER_TOKEN = re.compile(r"-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?")
 MEMBER_SHORTHAND = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+MAX_EXACT_INTEGER = "9007199254740991"
 @dataclass(frozen=True)
 class NumberToken:
     raw: str
@@ -22,14 +23,28 @@ def collect(value: object, path: str = "$") -> list[dict[str, object]]:
     found = []
     if isinstance(value, NumberToken):
         raw = value.raw
-        integer_digits = len(raw.split(".", 1)[0].split("e", 1)[0].split("E", 1)[0].lstrip("-"))
+        integer_part = raw.split(".", 1)[0].split("e", 1)[0].split("E", 1)[0]
+        integer_text = integer_part.lstrip("-")
+        integer_digits = len(integer_text)
         decimal = re.search(r"\.(\d+)", raw)
         exponent = re.search(r"[eE]([+-]?\d+)", raw)
+        normalized_integer = integer_text.lstrip("0") or "0"
+        beyond_exact_integer_range = (
+            decimal is None
+            and exponent is None
+            and (
+                len(normalized_integer) > len(MAX_EXACT_INTEGER)
+                or (
+                    len(normalized_integer) == len(MAX_EXACT_INTEGER)
+                    and normalized_integer > MAX_EXACT_INTEGER
+                )
+            )
+        )
         found.append({"path": path, "raw": raw, "integerDigits": integer_digits,
                       "fractionDigits": len(decimal.group(1)) if decimal else 0,
                       "exponent": exponent.group(1) if exponent else None,
                       "usesExponent": exponent is not None,
-                      "beyondExactIntegerRange": integer_digits > 15 if not decimal else False})
+                      "beyondExactIntegerRange": beyond_exact_integer_range})
     elif isinstance(value, dict):
         for key, item in value.items(): found.extend(collect(item, _member_path(path, key)))
     elif isinstance(value, list):
