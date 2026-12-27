@@ -8,7 +8,13 @@ class NumberAuditTests(unittest.TestCase):
         self.assertTrue(result["numbers"][0]["beyondExactIntegerRange"])
     def test_exponent_and_fraction(self):
         result = inspect('{"x":[1.2300e+4]}')["numbers"][0]
-        self.assertEqual((result["raw"], result["fractionDigits"], result["exponent"]), ("1.2300e+4", 4, 4))
+        self.assertEqual((result["raw"], result["fractionDigits"], result["exponent"]), ("1.2300e+4", 4, "+4"))
+
+    def test_very_long_exponent_is_preserved_without_integer_conversion(self):
+        exponent = "9" * 5000
+        result = inspect("1e" + exponent)
+        self.assertTrue(result["validJson"])
+        self.assertEqual(result["numbers"][0]["exponent"], exponent)
     def test_nested_paths(self):
         self.assertEqual(inspect('{"a":[2]}')["numbers"][0]["path"], "$.a[0]")
     def test_member_names_with_special_characters_have_unambiguous_paths(self):
