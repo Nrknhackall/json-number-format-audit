@@ -27,7 +27,7 @@ def collect(value: object, path: str = "$") -> list[dict[str, object]]:
         exponent = re.search(r"[eE]([+-]?\d+)", raw)
         found.append({"path": path, "raw": raw, "integerDigits": integer_digits,
                       "fractionDigits": len(decimal.group(1)) if decimal else 0,
-                      "exponent": int(exponent.group(1)) if exponent else None,
+                      "exponent": exponent.group(1) if exponent else None,
                       "usesExponent": exponent is not None,
                       "beyondExactIntegerRange": integer_digits > 15 if not decimal else False})
     elif isinstance(value, dict):
